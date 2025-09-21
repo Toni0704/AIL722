@@ -84,14 +84,15 @@ def policy_iteration(env, gamma=0.95, theta=1e-6):
             state = env.index_to_state(s)
             
             if env._is_terminal(state):
+                V[s] = 0
                 continue
             
             old_action = policy[s]
             
             q_values = np.zeros(num_actions)
             for a in range(num_actions):
-                if state[2] == 1 and a in env.shooting_actions:
-                    continue
+                # if state[2] == 1 and a in env.shooting_actions:
+                #     continue
                 
                 transitions = env.get_transitions_at_time(state,a)
                 transition_calls += 1
@@ -133,8 +134,8 @@ def value_iteration(env, gamma=0.95, theta=1e-6):
             
             q_values = np.zeros(num_actions)
             for a in range(num_actions):
-                if state[2] == 1 and a in env.shooting_actions:
-                    continue
+                # if state[2] == 1 and a in env.shooting_actions:
+                #     continue
                 
                 transitions = env.get_transitions_at_time(state,a)
                 transition_calls += 1
@@ -162,8 +163,8 @@ def value_iteration(env, gamma=0.95, theta=1e-6):
         
         q_values = np.zeros(num_actions)
         for a in range(num_actions):
-            if state[2] == 1 and a in env.shooting_actions:
-                continue
+            # if state[2] == 1 and a in env.shooting_actions:
+            #     continue
             
             transitions = env.get_transitions_at_time(state,a)
             transition_calls += 1
@@ -248,6 +249,8 @@ if __name__ == '__main__':
     # Compare the results
     print("\n--- Comparison ---")
     print(f"Policies are equal: {np.array_equal(pi_policy, vi_policy)}")
+    # print(f"Policy Iteration Policy: {pi_policy}")
+    # print(f"Value Iteration Policy: {vi_policy}")
     print(f"Value functions are equal (up to threshold): {np.allclose(pi_V, vi_V, atol=1e-6)}")
     print(f"Policy Iteration: {pi_iters} iterations, {pi_calls} transition calls.")
     print(f"Value Iteration: {vi_iters} iterations, {vi_calls} transition calls.")
@@ -276,3 +279,9 @@ if __name__ == '__main__':
         print(f"  Transition calls: {vi_calls_new}")
         print(f"  Mean reward: {vi_mean_reward_new:.2f}")
         print(f"  Std dev reward: {vi_std_reward_new:.2f}")
+        
+        print("Comparison:")
+        print(f"Policies are equal: {np.array_equal(pi_policy_new, vi_policy_new)}")
+        # print(f"Policy Iteration Policy: {pi_policy}")
+        # print(f"Value Iteration Policy: {vi_policy}")
+        print(f"Value functions are equal (up to threshold): {np.allclose(pi_V_new, vi_V_new, atol=1e-6)}")

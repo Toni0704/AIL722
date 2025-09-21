@@ -22,8 +22,8 @@ def value_iteration_time_dependent(env, max_horizon=40, gamma=0.95):
             
             q_values = np.zeros(num_actions)
             for a in range(num_actions):
-                if state[2] == 1 and a in env.shooting_actions:
-                    continue
+                # if state[2] == 1 and a in env.shooting_actions:
+                #     continue
                 
                 transitions = env.get_transitions_at_time(state, a, time_step=t)
                 transition_calls += 1
@@ -59,8 +59,8 @@ def value_iteration_stationary(env, gamma = 0.95, theta = 1e-6):
             
             q_values = np.zeros(num_actions)
             for a in range(num_actions):
-                if state[2] == 1 and a in env.shooting_actions:
-                    continue
+                # if state[2] == 1 and a in env.shooting_actions:
+                #     continue
                 
                 transitions = env.get_transitions_at_time(state,a)
                 transition_calls += 1
@@ -88,8 +88,8 @@ def value_iteration_stationary(env, gamma = 0.95, theta = 1e-6):
         
         q_values = np.zeros(num_actions)
         for a in range(num_actions):
-            if state[2] == 1 and a in env.shooting_actions:
-                continue
+            # if state[2] == 1 and a in env.shooting_actions:
+            #     continue
             
             transitions = env.get_transitions_at_time(state,a)
             transition_calls += 1
@@ -108,17 +108,6 @@ def value_iteration_stationary(env, gamma = 0.95, theta = 1e-6):
 def evaluate_policy(env, policy, num_episodes=20, is_time_dependent=False):
     """
     Evaluates the given policy over a number of episodes.
-
-    Args:
-        env (FootballSkillsEnv): The environment instance.
-        policy (numpy.ndarray): The policy to evaluate.
-        num_episodes (int, optional): The number of episodes to run. Defaults to 20.
-        is_time_dependent (bool, optional): Whether the policy is time-dependent. Defaults to False.
-
-    Returns:
-        tuple: (mean_reward, std_dev_reward)
-            - mean_reward (float): The average total reward per episode.
-            - std_dev_reward (float): The standard deviation of the total reward.
     """
     all_rewards = []
     for i in range(num_episodes):
@@ -155,6 +144,7 @@ def save_policy_gif(policy, filename, envr=FootballSkillsEnv, horizon=40):
     
 if __name__ == '__main__':
     # Initialize the non-stationary environment
+    env = FootballSkillsEnv(render_mode='gif')
     env_degraded = FootballSkillsEnv(render_mode='gif', degrade_pitch=True)
     
     print("Beginning non-stationary environment analysis...")
@@ -167,6 +157,7 @@ if __name__ == '__main__':
     
     print("\n--- Time-Dependent Value Iteration Results ---")
     # print(f"Total time taken: {tdvi_time:.2f} seconds")
+    # print(f"Policy at t=0: {tdvi_policy[0]}")
     print(f"Total calls to get_transitions_at_time: {tdvi_calls}")
     print("Optimal time-dependent policy obtained.")
 
@@ -180,6 +171,7 @@ if __name__ == '__main__':
     save_policy_gif(tdvi_policy, filename="time_dependent_vi.gif")
 
 
+    env_degraded = FootballSkillsEnv(render_mode='gif', degrade_pitch=True) ####################################
 
     # Run Standard Value Iteration on the non-stationary env
     start_time_svi = time.time()
@@ -189,12 +181,13 @@ if __name__ == '__main__':
     
     print("\n--- Stationary Value Iteration Results ---")
     print(f"Number of iterations: {svi_iters}")
+    # print(f"Policy: {svi_policy}")
     # print(f"Total time taken: {svi_time:.2f} seconds")
     print(f"Total calls to get_transitions_at_time: {svi_calls}")
     print("Optimal stationary policy obtained.")
     
     # Evaluate Stationary Value Iteration policy
-    svi_mean_reward, svi_std_reward = evaluate_policy(env_degraded, svi_policy)
+    svi_mean_reward, svi_std_reward = evaluate_policy(env_degraded, svi_policy, is_time_dependent=False)
     print(f"Mean reward over 20 episodes: {svi_mean_reward:.2f}")
     print(f"Standard deviation of reward: {svi_std_reward:.2f}")
 
