@@ -310,7 +310,7 @@ def monte_carlo(env):
     epsilon = 1.0
     max_epsilon = 1.0
     min_epsilon = 0.01
-    epsilon_decay_rate = 0.001
+    epsilon_decay_rate = (max_epsilon - min_epsilon) / num_episodes  # Linear decay to reach min_epsilon by the end
     
     Q = np.zeros((env.observation_space.n, env.action_space.n))
     returns_sum = defaultdict(float)
@@ -335,7 +335,7 @@ def monte_carlo(env):
         
         episode_rewards.append(total_episode_reward)
         
-        epsilon = min_epsilon + (max_epsilon - min_epsilon) * np.exp(-epsilon_decay_rate * episode)
+        epsilon = epsilon - epsilon_decay_rate
         
         G = 0
         visited_state_actions = set()
