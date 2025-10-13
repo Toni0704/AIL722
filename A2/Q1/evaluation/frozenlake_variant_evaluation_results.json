@@ -1,17 +1,17 @@
 {
-    "mc_start_(0,3)": {
-        "mean": -1.0,
-        "std": 0.0
-    },
-    "qlearning_start_(0,3)": {
+    "MonteCarloOnPolicy(0,3)": {
         "mean": 0.7000000000000002,
         "std": 2.220446049250313e-16
     },
-    "mc_start_(0,5)": {
+    "QLearning(0,3)": {
+        "mean": 0.7000000000000002,
+        "std": 2.220446049250313e-16
+    },
+    "MonteCarloOnPolicy(0,5)": {
         "mean": 0.75,
         "std": 0.0
     },
-    "qlearning_start_(0,5)": {
+    "QLearning(0,5)": {
         "mean": 0.75,
         "std": 0.0
     }

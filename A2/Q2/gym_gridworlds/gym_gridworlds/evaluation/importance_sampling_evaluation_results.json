@@ -1,27 +1,26 @@
-// these are just sample values
 {
     "TD0_ImportanceSampling(0.0)": {
-        "mean": 1.0,
-        "std": 1.0
-    },
-    "TD0_ImportanceSampling(0.1)": {
-        "mean": 1.0,
-        "std": 1.0
+        "mean": 1.95,
+        "std": 0.49749371855331015
     },
     "TD0_ImportanceSampling(0.01)": {
-        "mean": 1.0,
-        "std": 1.0
+        "mean": 1.85,
+        "std": 0.8529361054615989
+    },
+    "TD0_ImportanceSampling(0.1)": {
+        "mean": 1.85,
+        "std": 0.8529361054615989
     },
     "MC_ImportanceSampling(0.0)": {
-        "mean": 1.0,
-        "std": 1.0
-    },
-    "MC_ImportanceSampling(0.1)": {
-        "mean": 1.0,
-        "std": 1.0
+        "mean": 1.9,
+        "std": 0.7378647873726218
     },
     "MC_ImportanceSampling(0.01)": {
-        "mean": 1.0,
-        "std": 1.0
+        "mean": 1.72,
+        "std": 0.8366600265340756
+    },
+    "MC_ImportanceSampling(0.1)": {
+        "mean": 1.79,
+        "std": 0.5766600265340756
     }
 }

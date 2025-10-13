@@ -8,6 +8,8 @@ import matplotlib.pyplot as plt
 from collections import defaultdict
 from gymnasium.envs.registration import register
 from behaviour_policies import create_behaviour
+import json
+import time
 
 GRID_ROWS = 4
 GRID_COLS = 5
@@ -34,10 +36,8 @@ def cord_to_state(row, col):
     """Convert (row, col) coordinates to state number."""
     return row * GRID_COLS + col
 
-# Create the behavior policy
-behavior_Q = create_behaviour()
 
-def monte_carlo_off_policy_control(env, num_episodes, seed, gamma):
+def monte_carlo_off_policy_control(env, num_episodes, seed, gamma, noise=0.0):
     """
     Implement Monte Carlo off-policy control using importance sampling.
     
@@ -51,11 +51,15 @@ def monte_carlo_off_policy_control(env, num_episodes, seed, gamma):
         Q: Action-value function (dict of state -> array of action values)
         final_policy: Final deterministic policy (array)
     """
+    set_global_seed(seed)
+    n_actions = env.action_space.n
+    n_states = env.observation_space.n
     
     # TODO:
     # Hint: Use defaultdict for initialization
-    Q = # YOUR CODE HERE
-    C = # YOUR CODE HERE
+    Q = defaultdict(lambda: np.ones(n_actions) * 1.0)
+    C = defaultdict(lambda: np.zeros(n_actions))
+
 
     def target_policy(state):
         """
@@ -67,7 +71,9 @@ def monte_carlo_off_policy_control(env, num_episodes, seed, gamma):
         Returns:
             action: Action to take (integer)
         """
-        return # YOUR CODE HERE
+        return np.argmax(Q[state])
+    
+    behavior_Q = create_behaviour(noise=noise)
 
     def behavior_policy(state):
         """
@@ -79,11 +85,11 @@ def monte_carlo_off_policy_control(env, num_episodes, seed, gamma):
         Returns:
             action: Action to take (integer)
         """
-        return # YOUR CODE HERE
+        return np.random.choice(n_actions, p=behavior_Q[state])
 
     def get_behavior_prob(state, action):
         """TODO: Get the probability of taking action in state under behavior policy."""
-        pass
+        return behavior_Q[state][action]
 
     def get_target_prob(state, action):
         """
@@ -96,113 +102,225 @@ def monte_carlo_off_policy_control(env, num_episodes, seed, gamma):
         Returns:
             probability
         """
-        return # YOUR CODE HERE
+        pass
 
+    episode_rewards = []
     # Main training loop
+    for episode in range(num_episodes):
+        trajectory = []
+        state, _ = env.reset(seed=seed + episode)
+        done = False
+        ep_reward = 0
+        
+        while not done:
+            action = behavior_policy(state)
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            trajectory.append((state, action, reward))
+            ep_reward += reward
+            state = next_state
+        
+        episode_rewards.append(ep_reward)
+
+        G = 0.0
+        W = 1.0
+        # max_weight = 10
+        # alpha = 0.01
+
+        # Process the episode in reverse order
+        for t in range(len(trajectory) - 1, -1, -1):
+            state, action, reward = trajectory[t]
+            G = gamma * G + reward
             
-    return Q, final_policy
+            C[state][action] += W
+            Q[state][action] += (W / C[state][action]) * (G - Q[state][action])
+
+            if action != target_policy(state):
+                break
+            
+            W = W * (1.0 / get_behavior_prob(state, action))
+            # W = min(W, max_weight)
+
+            if W == 0:
+                break
+
+   
+    final_policy = np.zeros(n_states, dtype=int)
+    for s in range(n_states):
+        final_policy[s] = np.argmax(Q[s])
+            
+    return Q, final_policy, episode_rewards
+
 
 def evaluate_policy(env, policy, n_episodes=100, max_steps=500):
     """
     Evaluate a given policy by running it for multiple episodes.
-    
-    Args:
-        env: The environment
-        policy: Policy to evaluate (array of actions for each state)
-        n_episodes: Number of episodes to evaluate
-        max_steps: Maximum steps per episode
-        
-    Returns:
-        tuple: (mean_reward, min_reward, max_reward, std_reward, success_rate)
     """
     rewards = []
-    success_rate = 0
-
+    success_count = 0
     for episode in range(n_episodes):
-        state, _ = env.reset(seed=episode)
+        state, _ = env.reset(seed=episode + num_episodes * 10)
         done = False
         episode_reward = 0
         steps = 0
-        
         while not done and steps < max_steps:
             action = policy[state]
             state, reward, terminated, truncated, _ = env.step(action)
             episode_reward += reward
             done = terminated or truncated
             steps += 1
-            
         rewards.append(episode_reward)
-        
-        # Consider episode successful if reward > 0.5
-        if episode_reward > 0.5:
-            success_rate += 1
-
+        if episode_reward > 1.5:
+            success_count += 1
     return (np.mean(rewards), np.min(rewards), np.max(rewards), 
-            np.std(rewards), success_rate / n_episodes)
+            np.std(rewards), success_count / n_episodes)
 
-def generate_policy_gif(env, policy, filename='policy_run_mcmc.gif', max_steps=500):
+def generate_policy_gif(env, policy, filename='policy_run_mc.gif', max_steps=100, seed=42):
     """Generate a GIF showing the policy in action."""
-    # TODO:
-    
     frames = []
     print(f"\nGenerating GIF... saving to {filename}")
-    
+
     env_render = gymnasium.make(env.spec.id, render_mode='rgb_array', random_action_prob=0.1)
-    state, _ = env_render.reset()
+    state, _ = env_render.reset(seed=seed)
     done = False
     steps = 0
     
     while not done and steps < max_steps:
         frames.append(env_render.render())
-        
-        
+        action = policy[state]
+        state, _, terminated, truncated, _ = env_render.step(action)
+        done = terminated or truncated
+        steps += 1
+    
+    # Add 2 more frames after termination
+    if done:
+        for _ in range(2):
+            frames.append(env_render.render())
+    
+    if frames:
+        for _ in range(5):
+            frames.append(frames[-1])
+    
     env_render.close()
     
-    imageio.mimsave(filename, frames, fps=3)
-    print(f"GIF saved successfully to {os.path.abspath(filename)}")
+    folder = os.path.dirname(filename)
+    if folder and not os.path.exists(folder):
+        os.makedirs(folder, exist_ok=True)
+        
+    if frames:
+        imageio.mimsave(filename, frames, fps=3)
+        print(f"GIF saved successfully to {os.path.abspath(filename)}")
+    else:
+        print("Warning: No frames were generated for the GIF.")
+
 
 if __name__ == '__main__':
-    num_seeds = 10  
-    num_episodes = 1  # TODO:CHANGE TO SUITABLE VALUE
     
-    env = gymnasium.make('Gym-Gridworlds/Full-4x5-v0', random_action_prob=0.1)
-    
-    best_policy = None
-    best_q_values = None
-    
-    print(f"--- Starting training across {num_seeds} seeds ---")
+    # --- Experiment Hyperparameters ---
+    num_seeds = 10
+    num_episodes = 100000  
+    gamma = 0.9
+    noise_levels = [0.0, 0.01, 0.1]
 
-    for seed in range(num_seeds):
-        print(f"\n--- Training Seed {seed + 1}/{num_seeds} ---")
-        set_global_seed(seed)
-        
-        # Train the policy
-        q_values, policy = monte_carlo_off_policy_control(env, num_episodes, seed)
-        
-        # Evaluate the trained policy
-        mean_reward, min_reward, max_reward, std_reward, success_rate = evaluate_policy(env, policy)
-        
-        print(f"\nResults: Mean={mean_reward:.3f}, Min={min_reward:.3f}, "
-              f"Max={max_reward:.3f}, Std={std_reward:.3f}, Success Rate={success_rate:.3f}")
+    # --- Directory Setup ---
+    output_dir = "."
+    plot_dir = os.path.join(output_dir, "plots")
+    gif_dir = os.path.join(output_dir, "gifs")
+    os.makedirs(plot_dir, exist_ok=True)
+    os.makedirs(gif_dir, exist_ok=True)
 
-        # Check if this is the best policy so far
-
+    all_results = {}
     
-    action_map = {0: 'Up', 1: 'Down', 2: 'Left', 3: 'Right', 4: 'Stay'}
-    
-    print("\nBest Optimal Policy (Action to take in each state):")
-    if best_policy is not None:
-        policy_grid = np.array([action_map[i] for i in best_policy]).reshape(GRID_ROWS, GRID_COLS)
-        print(policy_grid)
-        
-        print("\nQ-values for State 0 (top-left) from the best policy:")
-        if 0 in best_q_values:
-            for action, value in enumerate(best_q_values[0]):
-                print(f"  Action: {action_map[action]}, Q-value: {value:.3f}")
-        
-        # Generate a GIF of the best policy
-        generate_policy_gif(env, best_policy, filename='best_policy_run.gif')
-    else:
-        print("No successful policy was trained.")
+    # Start timing the entire experiment
+    total_start_time = time.time()
 
-    env.close()
+    for noise in noise_levels:
+        noise_start_time = time.time()
+        print(f"\n{'='*60}\nRunning experiment with behavior policy noise = {noise}\n{'='*60}")
+        env = gymnasium.make('Gym-Gridworlds/Full-4x5-v0', random_action_prob=0.1)
+        
+        best_policy = None
+        best_avg_reward = -float('inf')
+        all_seed_rewards = []
+        
+        for seed in range(num_seeds):
+            seed_start_time = time.time()
+            print(f"\n--- Training Seed {seed + 1}/{num_seeds} ---")
+            
+            q_values, policy, episode_rewards = monte_carlo_off_policy_control(env, num_episodes, seed, gamma, noise)
+            all_seed_rewards.append(episode_rewards)
+            
+            mean_reward, _, _, std_reward, success_rate = evaluate_policy(env, policy)
+            seed_time = time.time() - seed_start_time
+            print(f"  Evaluation complete: Mean Reward={mean_reward:.3f} ± {std_reward:.3f}, Success Rate={success_rate:.2f}")
+            print(f"  Seed {seed + 1} completed in {seed_time:.2f} seconds")
+            
+            if mean_reward > best_avg_reward:
+                best_avg_reward = mean_reward
+                best_policy = policy
+        
+        print(f"\n--- Post-Training Analysis for Noise={noise} ---")
+        
+        # Plot learning curve
+        plt.figure(figsize=(12, 6))
+        mean_rewards = np.mean(all_seed_rewards, axis=0)
+        std_rewards = np.std(all_seed_rewards, axis=0)
+        plt.plot(mean_rewards, label='Mean Reward')
+        plt.fill_between(
+            range(len(mean_rewards)), 
+            mean_rewards - std_rewards, 
+            mean_rewards + std_rewards, 
+            alpha=0.1, 
+            label='Std. Dev.'
+        )
+        plt.xlabel('Episode')
+        plt.ylabel('Average Reward')
+        plt.title(f'Monte Carlo Control Learning Curve (Noise={noise})')
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+        plot_path = os.path.join(plot_dir, f"monte_carlo_reward_curve_({noise}).png")
+        plt.savefig(plot_path)
+        plt.close()
+        print(f"Learning curve plot saved to: {plot_path}")
+
+        # Final evaluation of the best policy
+        final_mean, _, _, final_std, final_success = evaluate_policy(env, best_policy, n_episodes=100)
+        
+        noise_time = time.time() - noise_start_time
+        
+        all_results[f"MC_ImportanceSampling({noise})"] = {
+            "mean": float(final_mean),
+            "std": float(final_std)
+        }
+        
+        print(f"Noise level {noise} completed in {noise_time:.2f} seconds")
+        
+        # Generate GIF of the best policy
+        if best_policy is not None:
+            gif_path = os.path.join(gif_dir, f"monte_carlo_gif_({noise}).gif")
+            generate_policy_gif(env, best_policy, filename=gif_path)
+        else:
+            print("No valid policy was found to generate a GIF.")
+
+    total_time = time.time() - total_start_time
+
+    # Save final results to a JSON file
+    results_path = os.path.join(output_dir, "evaluation/importance_sampling_evaluation_results.json")
+    os.makedirs(os.path.dirname(results_path), exist_ok=True)
+    
+    # Load existing results if file exists
+    existing_results = {}
+    if os.path.exists(results_path):
+        with open(results_path, 'r') as f:
+            existing_results = json.load(f)
+    
+    # Merge new results with existing ones
+    existing_results.update(all_results)
+    
+    # Save the combined results
+    with open(results_path, 'w') as f:
+        json.dump(existing_results, f, indent=4)
+
+    print(f"\n{'='*60}\nAll experiments completed!\n{'='*60}")
+    print(f"Total runtime: {total_time:.2f} seconds ({total_time/60:.2f} minutes)")
+    print(f"Final evaluation results saved to: {results_path}")
