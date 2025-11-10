@@ -1,10 +1,10 @@
 {
     "linear": {
-        "mean_reward": 0.0,
-        "std_reward": 0.0
+        "mean_reward": -50,
+        "std_reward": 0
     },
     "non_linear": {
-        "mean_reward": 0.0,
-        "std_reward": 0.0
+        "mean_reward": 158.23,
+        "std_reward": 18.68
     }
 }
