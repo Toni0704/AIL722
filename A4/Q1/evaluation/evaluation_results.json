@@ -1,0 +1,10 @@
+{
+    "dqn":{
+        "mean_reward": 0.0,
+        "std_reward": 0.0
+    },
+    "double_dqn":{
+        "mean_reward": 0.0,
+        "std_reward": 0.0
+    }
+}
