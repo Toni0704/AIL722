@@ -1,0 +1,12 @@
+{
+    "Actor-Critic": {
+        "mean_reward": 260.79036220177375,
+        "std_reward": 18.789236505734948,
+        "training_time_seconds": 821.4105472564697
+    },
+    "DQN": {
+        "mean_reward": 252.23781024066784,
+        "std_reward": 32.4266687966285,
+        "training_time_seconds": 379.0851249694824
+    }
+}

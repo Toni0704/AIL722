@@ -2,8 +2,9 @@ import subprocess
 import time
 
 # Configuration
-envs = ["InvertedPendulum-v4", "Hopper-v4", "HalfCheetah-v4"]
-algos = ["A2C", "PPO"]
+# envs = ["InvertedPendulum-v4", "Hopper-v4", "HalfCheetah-v4"]
+envs = ["Hopper-v4"]
+algos = ["A2C"]
 seeds = [1, 2, 3]
 
 # Path to your training script

@@ -1,10 +1,10 @@
 {
     "dqn":{
-        "mean_reward": 0.0,
-        "std_reward": 0.0
+        "mean_reward": 258.9892092604451,
+        "std_reward": 35.28122493531977
     },
     "double_dqn":{
-        "mean_reward": 0.0,
-        "std_reward": 0.0
+        "mean_reward": 236.49944019998756,
+        "std_reward": 57.118457021978536
     }
 }

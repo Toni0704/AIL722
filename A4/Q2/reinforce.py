@@ -7,13 +7,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 import os
 
-# --- Configuration ---
 ENV_NAME = "InvertedPendulum-v4"
 GAMMA = 0.99
 LR_POLICY = 1e-3
 LR_VALUE = 1e-3
 HIDDEN_SIZE = 64
-TARGET_REWARD_MIN = 450  # Assignment requires 400-500
+TARGET_REWARD_MIN = 450  
 TARGET_REWARD_MAX = 500
 MAX_EPISODES_TRAIN = 2000 # Safety limit
 SEEDS = [42] # For reproducibility
@@ -22,7 +21,6 @@ SEEDS = [42] # For reproducibility
 os.makedirs("plots", exist_ok=True)
 os.makedirs("models", exist_ok=True)
 
-# --- Networks ---
 
 class PolicyNetwork(nn.Module):
     def __init__(self, input_dim, output_dim):
@@ -52,7 +50,6 @@ class ValueNetwork(nn.Module):
         x = torch.relu(self.fc2(x))
         return self.fc_val(x)
 
-# --- Agent Class ---
 
 class ReinforceAgent:
     def __init__(self, obs_dim, act_dim, baseline_type="no_baseline"):
@@ -111,18 +108,7 @@ class ReinforceAgent:
             
             G = self.compute_returns(rewards)
             
-            # --- BASELINE LOGIC ---
             if self.baseline_type == "no_baseline":
-                # Use Total Return G_0 for all steps (simplest interpretation of 'No Baseline')
-                # Or Return-to-go. The prompt implies "No Baseline" uses the raw return.
-                # Standard REINFORCE often uses G_t (reward-to-go), but "No Baseline" 
-                # strictly implies weighting by the total trajectory return or G_t.
-                # We will use G_t (Reward-to-go) as the raw signal, as strictly using G_0 
-                # is mathematically valid but very high variance. 
-                # However, strictly speaking, "Reward-to-go" is listed as a SEPARATE baseline.
-                # Therefore:
-                # 1. No Baseline: Weight = Total Return (Sum of all rewards in episode)
-                # 3. Reward-to-go: Weight = Sum of future rewards
                 
                 total_return = G[0] # G_0
                 advantages = total_return.expand_as(G) 
@@ -148,10 +134,6 @@ class ReinforceAgent:
             else:
                 raise ValueError(f"Unknown baseline type: {self.baseline_type}")
 
-            # Normalize advantages for stability (optional, but standard practice)
-            # For this assignment's "Variance Analysis", we normally SHOULD NOT normalize 
-            # if we want to observe raw variance, but it helps training.
-            # We will skip normalization to strictly follow the "raw" variance impact.
             
             # Policy Loss: - sum( log_prob * advantage )
             loss = -(log_probs * advantages).sum()
@@ -184,7 +166,6 @@ class ReinforceAgent:
             self.value_net.load_state_dict(torch.load(f"models/{filename}_value.pth"))
             self.value_net.eval()
 
-# --- Workflow Functions ---
 
 def train_agent(baseline_type):
     print(f"\nTraining Agent with baseline: {baseline_type}")
@@ -207,11 +188,7 @@ def train_agent(baseline_type):
             trajectory['actions'].append(action)
             trajectory['rewards'].append(reward)
             state = next_state
-            
-        # Update immediately after every batch of trajectories? 
-        # REINFORCE is usually episodic. We can update every episode or small batch.
-        # We'll update every episode for simplicity here, or batch 5 for stability.
-        # Let's do batch size 1 to keep it pure REINFORCE.
+
         agent.update([trajectory])
         
         total_reward = sum(trajectory['rewards'])
@@ -323,11 +300,9 @@ if __name__ == "__main__":
     
     for b_type in baselines:
         # Step 1: Train
-        # Check if model exists to save time (optional, remove check to retrain always)
         agent = train_agent(b_type)
         
         # Step 2: Collect 500 fixed trajectories
-        # Important: Agent params are now frozen implicitly as we won't call update()
         trajs = collect_trajectories(agent, count=500)
         all_trajectories[b_type] = trajs
         
